@@ -12,6 +12,9 @@ color_data db 0x00
 background_color db 0 
 current_page dw 0
 
+saved_dl db 0
+saved_dh db 0
+
 calculated_color db 0x00
 print_color db 0x07
 print_background_color db 0x00
@@ -105,10 +108,11 @@ shell_screen:
     call print_string
 
     call input
+    call get_cursor_position
 
-    add dh, 1
-    cmp dh, 23
-    jg .reset_screen
+    call new_line
+    ; cmp dh, [rows]
+    ; ja .reset_screen
 
     mov dl, 3
     call set_cursor_position
@@ -118,13 +122,12 @@ shell_screen:
     mov ax, SHELL
     mov [current_page], ax
 
-    mov al, 5
     call scroll_up
 
-    call top_bar
-
-    sub dh, 5
+    ; mov dh, [saved_dh]
     mov dl, 3
+
+    call set_cursor_position
     jmp .loop
 
 top_bar:
@@ -368,119 +371,16 @@ hex_char_to_val:
     add al, 10
     ret
 
-check_commands:
-    ; Quit Command
-    mov di, QUIT_COMMAND
-    call check_command
-    jz .quit
-
-    ; Clear Command
-    mov di, CLEAR_COMMAND
-    call check_command
-    jz .clear_command
-
-    ; Shutdown Command
-    mov di, SHUTDOWN_COMMAND
-    call check_command
-    jz .shutdown
-
-    ; Print Command
-    mov di, PRINT_COMMAND
-    call check_command
-    jz .print
-
-    ; Color Command
-    mov di, COLOR_COMMAND
-    call check_command
-    jz .color
-
-    ; Editor Command
-    ; mov di, EDITOR_COMMAND
-    ; call check_command
-    ; jz .editor
-
-    ; PHI Command
-    mov di, PHI_COMMAND
-    call check_command
-    jz PHI_Command
-
-    ; Cool Shutdown Command
-    mov di, COOL_SHUTDOWN_COMMAND
-    call check_command
-    jz .shutdown
-
-    jmp .unknown_command
-.quit:
-    call clear_screen
-    jmp start_screen
-.clear_command:
-    call clear_screen
-    jmp shell_screen
-.shutdown:
-    jmp shutdown
-.print:
-    mov al, [print_color]
-    mov [color], al
-
-    call get_next_argument
-
-    mov si, [pointer]
-    call print_string
-
-    inc dh
+print_separator:
+    push dx
+    mov dl, 15
     call set_cursor_position
 
-    jmp shell_screen.loop
-.color:
-    call get_next_argument
-
-    mov si, [pointer]
-    call parse_hex_byte
-
-    mov al, [calculated_color]
-    mov [print_color], al
-
-    jmp shell_screen.loop
-.editor:
-    jmp editor_screen
-.unknown_command:
-    mov byte [color], 0xC
-    mov si, UNKNOWN_COMMAND
+    mov si, SEPARATOR
     call print_string
+    pop dx
+
     ret
-
-PHI_Command:
-    call print_title
-    mov dl, 0x00
-    mov dh, 0x00
-
-    jmp .color_1
-.color_1:
-    mov byte [color], COLOR_LIGHT_BLUE
-    jmp .loop
-.color_2:
-    mov byte [color], COLOR_CYAN
-    jmp .loop
-.loop:
-    call set_cursor_position
-    inc dl
-    inc dh
-
-    mov si, PHI_STRING
-    call print_string
-
-    cmp dh, [columns]
-    je .next
-
-    jmp .loop
-.next:
-    inc dl
-    mov dh, 0x00
-
-    cmp byte [color], COLOR_LIGHT_BLUE
-    je .color_2
-
-    jmp .color_1
 
 create_line:
     mov dl, 0
@@ -498,27 +398,6 @@ create_line:
     jne .iteration
     
     ret
-
-shutdown:
-    ; Initializing APM Connession
-    mov ax, 0x5301
-    xor bx, bx
-    int 0x15
-
-    ; Setting power state of all devices
-    mov ax, 0x530E
-    xor bx, bx
-    mov cx, 0x0102
-    int 0x15
-
-    ; Power Off Command
-    mov ax, 0x5307
-    mov bx, 0x0001      ; All Devices
-    mov cx, 0x0003      ; State: Off
-    int 0x15
-
-    ; Shutdown Failed
-    jmp $
 
 print_title:
     mov byte [color], 0x09
@@ -573,6 +452,9 @@ print_title:
 ; INCLUDE LOGIC ;
 %include "logic/string.asm"
 
+; INCLUDE LOGIC ;
+%include "commands/commands.asm"
+
 ; CONST VARIABLES ;
 SQ equ 0xDB
 
@@ -594,14 +476,5 @@ START db 'Press any key to enter workspace...', 0
 SHELL db '[ WORKSPACE ] ', 0
 EDITOR db '  [ EDITOR ] ', 0
 COMMAND_INPUT db '>> ', 0
-
-QUIT_COMMAND db 'quit', 0
-CLEAR_COMMAND db 'clear', 0
-SHUTDOWN_COMMAND db 'shutdown', 0
-PRINT_COMMAND db 'print', 0
-COLOR_COMMAND db 'color', 0
-PHI_COMMAND db 'phi', 0
-EDITOR_COMMAND db 'editor', 0
-UNKNOWN_COMMAND db 'Unknown Command.', 0
-
-COOL_SHUTDOWN_COMMAND db 'asdfghjkl',0x3B,0x27, 0
+SEPARATOR db '|  ', 0
+MR_GIALLO_8 db "MrGiallo8's github profile: https://github.com/MrGiallo8", 0

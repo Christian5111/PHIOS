@@ -44,7 +44,7 @@ input:
     int 0x10      ; Line Feed
 
     mov dl, 3
-    inc dh
+    call new_line
     call set_cursor_position
 
     mov si, buffer

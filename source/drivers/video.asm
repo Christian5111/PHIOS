@@ -8,14 +8,38 @@ get_cursor_position:
     ret
 
 set_cursor_position:
+    push ax
+    push bx
+
     mov ah, 0x02 ; Set cursor position
     mov bh, 0x00 ; Video Page
     int 0x10
+
+    pop bx
+    pop ax
+    ret
+
+new_line:
+    add dh, 2
+    cmp dh, [rows]
+    jae .scroll_up
+
+    jmp .done
+.scroll_up:
+    pusha
+    mov al, 1
+    call scroll_up
+    popa
+
+    dec dh
+    jmp .done
+.done:
+    dec dh
+    call set_cursor_position
     ret
 
 print_string:
     pusha
-
     mov bh, 0x00 ; Video Page
 
     mov al, [background_color]
@@ -39,10 +63,12 @@ print_string:
 
     jmp .next
 .done:
+    mov [saved_dl], dl
+
     popa
     ret
 
-    get_centered_x_offset:
+get_centered_x_offset:
     push si
     call str_len
     pop si
@@ -102,10 +128,26 @@ clear_screen:
     int 0x10
     ret
 
-; AL = Number of Rows
 scroll_up:
-    mov ah, 0x06
-    mov bh, 0x07
+    pusha
+    ; Background and Foreign Color
+    mov bh, [background_color]
+    shl bh, 4
+    or bh, COLOR_GRAY
 
-    int 10h
+    mov ch, 1 ; CH = Upper Row (1)
+    mov cl, 0 ; CL = Left Column (0)
+    mov dh, [rows] ; DH = Lower Row (24)
+    dec dh
+    mov dl, [columns] ; DL = Right Column (79)
+    dec dl
+
+    mov ah, 0x06
+    int 0x10
+
+    mov [saved_dh], al
+    popa
+
+    sub dh, [saved_dh]
+    call set_cursor_position
     ret
