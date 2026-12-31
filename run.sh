@@ -1,1 +1,1 @@
-qemu-system-i386 -fda build/PHI_OS.img
+qemu-system-i386 -drive file=build/PHI_OS.img,format=raw,if=floppy

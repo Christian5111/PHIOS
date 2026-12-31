@@ -3,6 +3,11 @@ ORG 0x7E00
 
 jmp start_kernel
 
+; OS DATA ;
+developer db 'By PHI Corporation', 0
+license db 'GNU General Public License v3.0', 0
+os_version db 'v0.1.1-alpha', 0
+
 ; VARIABLES ;
 ALIGN 2
 rows dw 0
@@ -12,8 +17,16 @@ color_data db 0x00
 background_color db 0 
 current_page dw 0
 
+stop_at_space db 0
+single_char db 0
+
+cursor_x db 0
+cursor_y db 0
+
 saved_dl db 0
 saved_dh db 0
+
+last_op_val db 0
 
 calculated_color db 0x00
 print_color db 0x07
@@ -31,7 +44,10 @@ COLOR_DARK_GRAY equ 0x08
 COLOR_LIGHT_BLUE equ 0X09
 
 ALIGN 2
+
+; BUFFERS ;
 buffer: times 32 db 0
+digit_buffer: db 0, 0
 
 start_kernel:
     mov ax, 0x0000
@@ -55,6 +71,28 @@ start_screen:
     dec ax
     mov dh, al
     call create_line
+
+    mov byte [color], COLOR_BLACK
+    mov byte [background_color], COLOR_GRAY
+
+    ; OS Version
+    mov dh, [rows]
+    dec dh
+    mov si, os_version
+    call print_centered_string
+
+    ; Developer
+    mov dh, 0
+    mov si, developer
+    call print_centered_string
+
+    call set_default_color
+
+    ; License
+    mov dh, [rows]
+    sub dh, 2
+    mov si, license
+    call print_centered_string
 
     ; Title
     call print_title
@@ -111,9 +149,6 @@ shell_screen:
     call get_cursor_position
 
     call new_line
-    ; cmp dh, [rows]
-    ; ja .reset_screen
-
     mov dl, 3
     call set_cursor_position
 
@@ -123,8 +158,6 @@ shell_screen:
     mov [current_page], ax
 
     call scroll_up
-
-    ; mov dh, [saved_dh]
     mov dl, 3
 
     call set_cursor_position
@@ -144,7 +177,6 @@ top_bar:
     call get_centered_x_offset
     mov dh, 0
     call set_cursor_position
-
     call print_string
 
     mov byte [background_color], COLOR_BLACK
@@ -451,8 +483,9 @@ print_title:
 
 ; INCLUDE LOGIC ;
 %include "logic/string.asm"
+%include "logic/numbers.asm"
 
-; INCLUDE LOGIC ;
+; INCLUDE COMMANDS ;
 %include "commands/commands.asm"
 
 ; CONST VARIABLES ;
@@ -477,4 +510,5 @@ SHELL db '[ WORKSPACE ] ', 0
 EDITOR db '  [ EDITOR ] ', 0
 COMMAND_INPUT db '>> ', 0
 SEPARATOR db '|  ', 0
+ZERO db '0', 0
 MR_GIALLO_8 db "MrGiallo8's github profile: https://github.com/MrGiallo8", 0

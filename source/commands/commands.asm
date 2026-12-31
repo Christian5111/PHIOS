@@ -39,6 +39,16 @@ check_commands:
     call check_command
     jz .shutdown
 
+    ; Add Command
+    mov di, ADD_COMMAND
+    call check_command
+    jz .add
+
+    ; Last Operation Value Command
+    mov di, LAST_OP_VAL_COMMAND
+    call check_command
+    jz .last_op_val
+
     ; MrGiallo8 Command
     mov di, MRGIALLO8_COMMAND
     call check_command
@@ -89,6 +99,33 @@ check_commands:
     mov byte [color], 0xC
     mov si, UNKNOWN_COMMAND
     call print_string
+    ret
+.add:
+    call add_command
+    jmp shell_screen.loop
+.last_op_val:
+    mov bl, [last_op_val]
+    call print_number
+add_command:
+    pusha
+    mov byte [result], 0x00
+.next:
+    call get_next_argument
+    mov si, [pointer]
+
+    cmp byte [si], 0
+    je .done
+
+    call parse_string_to_number
+    mov al, [short_temp]
+    add [result], al
+
+    jmp .next
+.done:
+    mov bl, [result]
+    mov byte [last_op_val], bl
+
+    popa
     ret
 
 ; ============================
@@ -194,6 +231,8 @@ CLEAR_COMMAND db 'clear', 0
 SHUTDOWN_COMMAND db 'shutdown', 0
 PRINT_COMMAND db 'print', 0
 COLOR_COMMAND db 'color', 0
+ADD_COMMAND db 'add', 0
+LAST_OP_VAL_COMMAND db 'last_op_val', 0
 PHI_COMMAND db 'phi', 0
 EDITOR_COMMAND db 'editor', 0
 UNKNOWN_COMMAND db 'Unknown Command.', 0
@@ -213,6 +252,9 @@ CLEAR_DESCRIPTION db 'Clear the screen.', 0
 SHUTDOWN_DESCRIPTION db 'Shutdown the machine.', 0
 PRINT_DESCRIPTION db 'Print a string, e.g: print PHI!', 0
 COLOR_DESCRIPTION db 'Change the print color, e.g: color 5', 0
+ADD_DESCRIPTION db 'Add the numbers and save the result in last_op_val.', 0
+LAST_OP_VAL_DESCRIPTION db 'Print the last operation value.', 0
+
 PHI_DESCRIPTION db 'Lock the machine in an infinite loop in which it prints phi.', 0
 ; EDITOR_DESC db 'Open the text editor.', 0
 
@@ -226,5 +268,7 @@ command_list:
     dw SHUTDOWN_COMMAND, SHUTDOWN_DESCRIPTION
     dw PRINT_COMMAND, PRINT_DESCRIPTION
     dw COLOR_COMMAND, COLOR_DESCRIPTION
+    dw ADD_COMMAND, ADD_DESCRIPTION
+    dw LAST_OP_VAL_COMMAND, LAST_OP_VAL_DESCRIPTION
     dw PHI_COMMAND, PHI_DESCRIPTION
     dw 0, 0

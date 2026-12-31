@@ -19,6 +19,17 @@ set_cursor_position:
     pop ax
     ret
 
+print_centered_string:
+    call get_centered_x_offset
+    call set_cursor_position
+    call print_string
+    ret
+
+set_default_color:
+    mov byte [color], COLOR_GRAY
+    mov byte [background_color], COLOR_BLACK
+    ret
+
 new_line:
     add dh, 2
     cmp dh, [rows]
@@ -52,6 +63,19 @@ print_string:
     test al, al ; Check for the final string token (0)
     jz .done
 
+    push bx
+    mov bl, [stop_at_space]
+    cmp bl, 1
+    pop bx
+    je .check_space
+
+    jmp .print_char
+.check_space:
+    cmp al, ' '
+    je .done
+
+    jmp .print_char
+.print_char:
     ; Print the Character
     mov ah, 0x09 ; Write Character and Attribute
     mov cx, 1 ; Times of printing characters
@@ -60,6 +84,12 @@ print_string:
     ; Move the cursor
     inc dl ; dl+=1
     call set_cursor_position ; Update cursor position
+
+    push ax
+    mov al, [single_char]
+    cmp al, 0x01
+    pop ax
+    je .done
 
     jmp .next
 .done:

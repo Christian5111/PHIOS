@@ -74,13 +74,11 @@ get_next_argument:
     mov si, [pointer]
 .next_char:
     mov al, [si]
-
+    test al, al
+    jz .done
+    inc si
     cmp al, ' '
-    je .done
-
-    inc si
-    jmp .next_char
+    jne .next_char
 .done:
-    inc si
     mov [pointer], si
     ret

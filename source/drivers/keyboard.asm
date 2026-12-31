@@ -52,9 +52,6 @@ input:
 .finish:
     mov di, buffer
     call clear_buffer
-
-    call clear_buffer
-
     ret
 
 clear_buffer:

@@ -27,7 +27,7 @@ start:
     mov bx, 0x7E00 ; Destination: 0x7E00
 
     mov ah, 0x02
-    mov al, 5 ; Read 5 Sectors
+    mov al, 6 ; Read 6 Sectors
     mov ch, 0
     mov dh, 0
     mov cl, 2 ; Load Kernel at Sector 2
