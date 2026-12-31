@@ -48,6 +48,7 @@ ALIGN 2
 ; BUFFERS ;
 buffer: times 32 db 0
 digit_buffer: db 0, 0
+digit_buffer_end: db 0
 
 start_kernel:
     mov ax, 0x0000

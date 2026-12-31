@@ -106,27 +106,8 @@ check_commands:
 .last_op_val:
     mov bl, [last_op_val]
     call print_number
-add_command:
-    pusha
-    mov byte [result], 0x00
-.next:
-    call get_next_argument
-    mov si, [pointer]
-
-    cmp byte [si], 0
-    je .done
-
-    call parse_string_to_number
-    mov al, [short_temp]
-    add [result], al
-
-    jmp .next
-.done:
-    mov bl, [result]
-    mov byte [last_op_val], bl
-
-    popa
-    ret
+    call new_line
+    jmp shell_screen.loop
 
 ; ============================
 ; ALL COMMANDS
@@ -200,6 +181,29 @@ PHI_Command:
     je .color_2
 
     jmp .color_1
+
+add_command:
+    pusha
+    mov byte [result], 0x00
+    jmp .next
+.next:
+    call get_next_argument
+    mov si, [pointer]
+
+    cmp byte [si], 0
+    je .done
+
+    call parse_string_to_number
+    mov al, [short_temp]
+    add [result], al
+
+    jmp .next
+.done:
+    mov bl, [result]
+    mov byte [last_op_val], bl
+
+    popa
+    ret
 
 shutdown:
     ; Initializing APM Connession
